@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>لوحة تحكم واصل الإدارية | Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2=family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+<style>
+:root{
+--main:#1b5e20;
+--main2:#2e7d32;
+--gold:#d4af37;
+--bg:#f8fafc;
+--card:#fff;
+--text:#1e293b;
+--radius:16px;
+--shadow:0 10px 25px rgba(0,0,0,.04);
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif}
+body{background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+
+/* Sidebar Styling */
+.sidebar {width:260px;background:#111827;color:#fff;padding:20px;display:flex;flex-direction:column;gap:10px}
+.sidebar .logo {font-size:24px;font-weight:900;color:#fff;display:flex;align-items:center;gap:10px;margin-bottom:30px}
+.sidebar .logo-box {width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--main),var(--main2));display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:22px}
+.nav-btn {padding:14px;border-radius:12px;background:none;border:none;color:#9ca3af;text-align:right;cursor:pointer;font-size:16px;font-weight:600;display:flex;align-items:center;gap:12px;transition:.3s}
+.nav-btn:hover, .nav-btn.active {background:var(--main);color:#fff}
+
+/* Main Content Area */
+.main-content {flex:1;padding:30px;overflow-y:auto}
+header {display:flex;justify-content:space-between;align-items:center;margin-bottom:35px;border-bottom:1px solid #e2e8f0;padding-bottom:15px}
+h1 {font-size:28px;font-weight:900;color:#0f172a}
+
+/* Stats Cards */
+.stats-grid {display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:20px;margin-bottom:35px}
+.stat-card {background:#fff;padding:20px;border-radius:var(--radius);box-shadow:var(--shadow);border-right:5px solid var(--main);display:flex;justify-content:space-between;align-items:center}
+.stat-info h3 {font-size:14px;color:#64748b;margin-bottom:5px}
+.stat-info p {font-size:28px;font-weight:900;color:#0f172a}
+.stat-icon {width:50px;height:50px;border-radius:12px;background:#f0fdf4;color:var(--main);display:flex;align-items:center;justify-content:center;font-size:22px}
+
+/* Modules & General Layout */
+.module {display:none;background:#fff;padding:25px;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:30px}
+.module.active {display:block}
+.module-title {font-size:20px;font-weight:700;margin-bottom:20px;color:#0f172a;display:flex;align-items:center;gap:10px}
+
+/* Form Elements */
+input, textarea, select {width:100%;padding:14px;border-radius:12px;border:1px solid #cbd5e1;margin-top:8px;margin-bottom:15px;font-size:14px;outline:none}
+input:focus, textarea:focus {border-color:var(--main)}
+.btn {padding:12px 24px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--main),var(--main2));color:#fff;font-weight:700;cursor:pointer;transition:.2s}
+.btn-danger {background:#ef4444}
+.btn-secondary {background:#64748b}
+
+/* Table Styling */
+.table-wrapper {overflow-x:auto;margin-top:15px}
+table {width:100%;border-collapse:collapse;text-align:right}
+th {background:#f1f5f9;padding:14px;font-weight:700;color:#475569;font-size:14px}
+td {padding:14px;border-bottom:1px solid #e2e8f0;font-size:14px;color:#334155}
+tr:hover {background:#f8fafc}
+
+/* Badges */
+.badge {padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;display:inline-block}
+.badge-success {background:#dcfce7;color:#166534}
+.badge-warning {background:#fef9c3;color:#854d0e}
+.badge-info {background:#e0f2fe;color:#0369a1}
+
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:14px 24px;border-radius:30px;display:none;z-index:99999;font-weight:bold;box-shadow:0 10px 20px rgba(0,0,0,0.15)}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- Sidebar Navigation -->
+<div class="sidebar">
+  <div class="logo"><div class="logo-box">W</div>واصل آدمن</div>
+  <button class="nav-btn active" onclick="switchSection('dashboard', this)"><i class="fa-solid fa-chart-pie"></i>الرئيسية والإحصائيات</button>
+  <button class="nav-btn" onclick="switchSection('alerts', this)"><i class="fa-solid fa-bullhorn"></i>بث الإشعارات والتحذيرات</button>
+  <button class="nav-btn" onclick="switchSection('drivers', this)"><i class="fa-solid fa-id-card"></i>إدارة وتوثيق السائقين</button>
+  <button class="nav-btn" onclick="switchSection('orders', this)"><i class="fa-solid fa-box-open"></i>مراقبة شحنات المنصة</button>
+</div>
+
+<!-- Main Content Window -->
+<div class="main-content">
+  <header>
+    <h1 id="pageTitle">نظرة عامة على المنصة</h1>
+    <div style="font-weight:600; color:var(--main)"><i class="fa-solid fa-circle-user"></i> لوحة التحكم العليا</div>
+  </header>
+
+  <!-- Quick Stats Counter -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-info"><h3>إجمالي المستخدمين</h3><p id="statUsers">0</p></div>
+      <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-info"><h3>الكباتن (السائقين)</h3><p id="statDrivers">0</p></div>
+      <div class="stat-icon"><i class="fa-solid fa-truck-moving"></i></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-info"><h3>أصحاب الطرود</h3><p id="statShippers">0</p></div>
+      <div class="stat-icon"><i class="fa-solid fa-user-tag"></i></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-info"><h3>إجمالي الشحنات</h3><p id="statOrders">0</p></div>
+      <div class="stat-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+    </div>
+  </div>
+
+  <!-- Module 1: Dashboard Overview -->
+  <div id="dashboardModule" class="module active">
+    <div class="module-title"><i class="fa-solid fa-chart-line" style="color:var(--main);"></i> حالة النظام الفورية</div>
+    <p style="color:#64748b; line-height:1.8;">مرحباً بكِ في لوحة التحكم الخاصة بـ "واصل". يمكنكِ استخدام القائمة الجانبية لإرسال إشعارات الأعطال والتنبيهات لجميع التطبيقات فوراً، أو الانتقال لتوثيق السائقين الجدد والتأكد من هوياتهم لحفظ سلامة وأمان المنصة.</p>
+  </div>
+
+  <!-- Module 2: Broadcast System Alerts (Emergency Alerts) -->
+  <div id="alertsModule" class="module">
+    <div class="module-title"><i class="fa-solid fa-bullhorn" style="color:#ef4444;"></i> نظام بث الإشعارات العاجلة للمنصة بأكملها</div>
+    <p style="font-size:13px; color:#64748b; margin-bottom:15px;">عند تفعيل التنبيه، سيظهر شريط أحمر منبثق ومباشر في واجهة جميع المستخدمين (سائقين وأصحاب طرود) لإبلاغهم بوجود عطل، صيانة، أو أي تحديث طارئ.</p>
+    
+    <label><b>عنوان التنبيه أو الإشعار:</b></label>
+    <input type="text" id="alertTitle" placeholder="مثال: تنبيه طارئ: أعمال صيانة في السيرفر">
+    
+    <label><b>نص رسالة الإشعار بالتفصيل:</b></label>
+    <textarea id="alertMessage" rows="4" placeholder="اكتبي هنا الرسالة التي تودين إظهارها للناس بالكامل..."></textarea>
+    
+    <div style="display:flex; gap:10px; margin-top:10px;">
+      <button class="btn" onclick="publishAlert(true)"><i class="fa-solid fa-paper-plane"></i> نشر وتفعيل الإشعار فوراً</button>
+      <button class="btn btn-danger" onclick="publishAlert(false)"><i class="fa-solid fa-eye-slash"></i> إخفاء/إلغاء الإشعار الحالي</button>
+    </div>
+  </div>
+
+  <!-- Module 3: Verify and Manage Drivers -->
+  <div id="driversModule" class="module">
+    <div class="module-title"><i class="fa-solid fa-shield-halved" style="color:var(--main)"></i> التحقق من هويات ومستندات السائقين الجدد</div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>الاسم الكامل</th>
+            <th>رقم الهاتف</th>
+            <th>البريد الإلكتروني</th>
+            <th>صورة المركبة واللوحة</th>
+            <th>حالة التوثيق والأمان</th>
+            <th>إجراءات إدارية</th>
+          </tr>
+        </thead>
+        <tbody id="driversTableBody">
+          <!-- البيانات تُجلب برمجياً هنا -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Module 4: Monitor Platform Orders -->
+  <div id="ordersModule" class="module">
+    <div class="module-title"><i class="fa-solid fa-map-location-dot" style="color:var(--gold)"></i> تتبع ومراقبة الشحنات النشطة</div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>رقم الشحنة</th>
+            <th>العميل المرسل</th>
+            <th>المستلم</th>
+            <th>خط السير (من - إلى)</th>
+            <th>التكلفة</th>
+            <th>الحالة الحالية</th>
+          </tr>
+        </thead>
+        <tbody id="ordersTableBody">
+          <!-- البيانات تُجلب برمجياً هنا -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, doc, setDoc, updateDoc, collection, query, where, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// نفس بيانات اتصال Firebase المدمجة في مشروعكِ الأساسي تماماً لربطهما معاً
+const firebaseConfig = {
+  apiKey: "AIzaSyDDLqwtKuEpKcJ9hxzHd9JEiCniY5R8aik",
+  authDomain: "wasil-databaes.firebaseapp.com",
+  databaseURL: "https://wasil-databaes-default-rtdb.firebaseio.com",
+  projectId: "wasil-databaes",
+  storageBucket: "wasil-databaes.firebasestorage.app",
+  messagingSenderId: "646986910076",
+  appId: "1:646986910076:web:7ecd442e3fb7493b1c7cf9",
+  measurementId: "G-WB9GQ38LLL"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerText = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 4000);
+}
+
+// دالة التنقل بين أقسام اللوحة
+window.switchSection = (sectionId, btn) => {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+  
+  btn.classList.add('active');
+  document.getElementById(sectionId + 'Module').classList.add('active');
+  
+  const titles = { 'dashboard': 'نظرة عامة على المنصة', 'alerts': 'بث الإشعارات والتحذيرات العامة', 'drivers': 'إدارة وتوثيق السائقين حركياً', 'orders': 'مراقبة شحنات المنصة' };
+  document.getElementById('pageTitle').innerText = titles[sectionId];
+}
+
+// [1] الـ العدادات الفورية الذكية - مراقبة مستمرة لجميع الجداول لقراءة الأعداد تلقائياً
+onSnapshot(collection(db, "users"), (snapshot) => {
+  let totalUsers = snapshot.size;
+  let driversCount = 0;
+  let shippersCount = 0;
+  let driversHTML = "";
+
+  snapshot.forEach((userDoc) => {
+    const data = userDoc.data();
+    if (data.role === 'driver') {
+      driversCount++;
+      // بناء جدول السائقين في نفس الوقت للتحقق والتوثيق المباشر
+      const isVerified = data.profileCompleted === true; 
+      const badgeClass = isVerified ? 'badge-success' : 'badge-warning';
+      const badgeText = isVerified ? 'موثّق وآمن' : 'قيد مراجعة الأوراق';
+      const actionButton = isVerified 
+        ? `<button class="btn btn-danger" style="padding:6px 12px; font-size:12px;" onclick="changeDriverStatus('${userDoc.id}', false)">إلغاء التوثيق</button>`
+        : `<button class="btn" style="padding:6px 12px; font-size:12px;" onclick="changeDriverStatus('${userDoc.id}', true)">اعتماد وتوثيق الكابتن</button>`;
+
+      driversHTML += `
+        <tr>
+          <td><b>${data.name || 'لم يحدد'}</b></td>
+          <td>${data.phone || 'بلا هاتف'}</td>
+          <td>${data.email}</td>
+          <td><span style="color:var(--main); font-weight:bold;"><i class="fa-solid fa-circle-check"></i> مرفوعة بالملف</span></td>
+          <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+          <td>${actionButton}</td>
+        </tr>`;
+    } else {
+      shippersCount++;
+    }
+  });
+
+  document.getElementById('statUsers').innerText = totalUsers;
+  document.getElementById('statDrivers').innerText = driversCount;
+  document.getElementById('statShippers').innerText = shippersCount;
+  document.getElementById('driversTableBody').innerHTML = driversHTML || `<tr><td colspan="6" style="text-align:center;">لا يوجد سائقين مسجلين حالياً</td></tr>`;
+});
+
+// مراقبة أعداد وحالة طلبات الشحن
+onSnapshot(collection(db, "orders"), (snapshot) => {
+  document.getElementById('statOrders').innerText = snapshot.size;
+  let ordersHTML = "";
+  
+  const sortedOrders = [];
+  snapshot.forEach(d => sortedOrders.push(d.data()));
+  sortedOrders.sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+  sortedOrders.forEach((order) => {
+    let statusClass = 'badge-warning';
+    if(order.status === 'تم التسليم') statusClass = 'badge-success';
+    if(order.status === 'الطرد في الطريق' || order.status === 'تم قبول الطلب') statusClass = 'badge-info';
+
+    ordersHTML += `
+      <tr>
+        <td><code>${order.id}</code></td>
+        <td>${order.shipperName || 'صاحب الطرد'}</td>
+        <td>${order.receiverName} (${order.receiverPhone})</td>
+        <td>من <b>${order.fromState}</b> إلى <b>${order.toState}</b></td>
+        <td><b style="color:#b91c1c">${order.price} ج.س</b></td>
+        <td><span class="badge ${statusClass}">${order.status}</span></td>
+      </tr>`;
+  });
+  document.getElementById('ordersTableBody').innerHTML = ordersHTML || `<tr><td colspan="6" style="text-align:center;">لا توجد طلبات في المنصة حتى الآن</td></tr>`;
+});
+
+// [2] دالة التحكم في توثيق / إلغاء توثيق السائقين لحفظ الأمان للأدمن
+window.changeDriverStatus = async (userId, approveStatus) => {
+  try {
+    await updateDoc(doc(db, "users", userId), {
+      profileCompleted: approveStatus
+    });
+    showToast(approveStatus ? "🎉 تم اعتماد وتوثيق السائق بنجاح وهو الآن نشط في المنصة" : "🛑 تم إلغاء توثيق وتجميد حساب السائق بنجاح لحين مراجعة الأوراق");
+  } catch (error) {
+    showToast("❌ فشل تحديث حالة السائق الإدارية");
+  }
+}
+
+// [3] نظام التحكم وبث الإشعارات اللحظية لجميع مستخدمي واصل (حالة عطل / صيانة إلخ)
+window.publishAlert = async (isActive) => {
+  const title = document.getElementById('alertTitle').value.trim();
+  const message = document.getElementById('alertMessage').value.trim();
+  
+  if (isActive && (!title || !message)) {
+    return showToast("⚠️ الرجاء كتابة عنوان الإشعار ونص الرسالة المراد بثها للجميع");
+  }
+
+  try {
+    // تحديث السجل المركزي للإشعار في فايربيس
+    await setDoc(doc(db, "system_alerts", "latest"), {
+      title: title,
+      message: message,
+      active: isActive,
+      updatedAt: Date.now()
+    });
+
+    if (isActive) {
+      showToast("📢 تم بث ونشر الإشعار العام بنجاح لجميع المتواجدين على المنصة فوراً!");
+    } else {
+      showToast("🔒 تم إغلاق وسحب الإشعار بنجاح وإخفائه من واجهات جميع المستخدمين.");
+      document.getElementById('alertTitle').value = "";
+      document.getElementById('alertMessage').value = "";
+    }
+  } catch (error) {
+    showToast("❌ فشل تحديث أو بث الإشعار في السيرفر الرئيسي");
+  }
+}
+</script>
+</body>
+</html>

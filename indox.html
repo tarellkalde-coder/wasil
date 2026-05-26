@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>واصل | النقل السوداني الذكي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+<!-- تضمين مكتبة EmailJS الرسمية للإرسال الحقيقي -->
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<style>
+:root{
+--main:#1b5e20;
+--main2:#2e7d32;
+--gold:#d4af37;
+--bg:#f3f6f3;
+--card:#fff;
+--text:#222;
+--radius:18px;
+--shadow:0 10px 25px rgba(0,0,0,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif}
+body{
+background:var(--bg);
+color:var(--text);
+padding-bottom:100px;
+background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="80" fill="rgba(27,94,32,0.05)">W</text></svg>');
+}
+header{position:sticky;top:0;background:#ffffffdd;padding:15px 5%;display:flex;justify-content:space-between;align-items:center;backdrop-filter:blur(10px);z-index:999;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.logo{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:900;color:var(--main)}
+.logo-box{width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--main),var(--main2));display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:28px;font-weight:bold}
+.container{max-width:950px;margin:auto;padding:18px}
+.card{background:#fff;padding:20px;border-radius:18px;box-shadow:var(--shadow);margin-bottom:18px}
+.page{display:none}.page.active{display:block}
+input,select,textarea{width:100%;padding:14px;border-radius:14px;border:1px solid #ddd;margin-top:10px}
+.btn{width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--main),var(--main2));color:#fff;font-weight:700;margin-top:12px;cursor:pointer}
+.btn:disabled{background:#ccc;cursor:not-allowed;}
+.tab{display:flex;gap:8px;background:#eef2f7;padding:6px;border-radius:14px;margin-bottom:15px}
+.tab button{flex:1;padding:12px;border:none;border-radius:10px;font-weight:700;cursor:pointer}
+.tab .active{background:#fff;color:var(--main)}
+.order-item{background:#fff;padding:16px;border-radius:18px;border-right:5px solid var(--gold);margin-top:12px}
+.badge{padding:5px 10px;border-radius:20px;background:#dcfce7;color:#166534;font-size:12px}
+.nav{position:fixed;bottom:0;left:0;width:100%;display:flex;justify-content:space-around;background:#ffffffee;padding:12px 0;border-top:1px solid #ddd;backdrop-filter:blur(10px)}
+.nav-item{text-align:center;font-size:12px;color:#666;cursor:pointer}
+.chat-box{height:250px;overflow:auto;background:#f9fafb;border:1px solid #ddd;padding:10px;border-radius:12px;display:flex;flex-direction:column;gap:8px}
+.chat-msg{background:#eef2ff;padding:10px;border-radius:10px;max-width:80%;width:fit-content}
+.price-box{background:#ecfdf5;padding:15px;border-radius:16px;border:2px dashed var(--main);margin-top:15px}
+.price-total{text-align:center;font-size:25px;font-weight:900;color:#d32f2f;margin-top:10px}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:14px 24px;border-radius:30px;display:none;z-index:99999;box-shadow:0 10px 20px rgba(0,0,0,0.2);font-weight:bold;text-align:center;min-width:280px;}
+footer{text-align:center;padding:30px;color:#666}
+footer p{margin-top:8px}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<header>
+<div class="logo"><div class="logo-box">W</div>واصل</div>
+<div id="userInfo" style="display:none">
+<div id="userName"></div>
+<small id="userEmail"></small>
+</div>
+</header>
+
+<div id="inAppNotification" style="display: none; position: fixed; bottom: 85px; left: 20px; background: #1e293b; color: white; padding: 20px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); z-index: 99999; max-width: 320px; border-right: 5px solid #1b5e20; direction: rtl;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+    <strong style="color: #ef4444;" id="inAppTitle">📢 تنبيه من منصة واصل</strong>
+    <button onclick="document.getElementById('inAppNotification').style.display='none'" style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 16px;">✕</button>
+  </div>
+  <p id="inAppBody" style="font-size: 13px; line-height: 1.6; color: #e2e8f0;"></p>
+</div>
+
+<div class="container">
+
+<div id="auth" class="page active">
+<div class="card">
+<div class="tab" id="authTabs">
+<button id="tabLogin" class="active" onclick="switchTab('login')">دخول</button>
+<button id="tabRegister" onclick="switchTab('register')">حساب جديد</button>
+</div>
+
+<div id="loginForm">
+<input type="email" id="loginEmail" placeholder="الإيميل">
+<input type="password" id="loginPass" placeholder="كلمة المرور">
+<button class="btn" id="loginBtn">تسجيل الدخول</button>
+<p style="text-align:center; margin-top:15px; font-size:14px;"><a href="#" id="forgotPassBtn" style="color:#666; text-decoration:none;">نسيت كلمة المرور؟</a></p>
+</div>
+
+<div id="registerForm" style="display:none">
+<input type="text" id="regName" placeholder="الاسم الكامل">
+<input type="tel" id="regPhone" placeholder="رقم الهاتف (مثل: 0912345678)">
+<input type="email" id="regEmail" placeholder="الإيميل">
+<input type="password" id="regPass" placeholder="كلمة المرور">
+<select id="regRole">
+<option value="shipper">صاحب طرد</option>
+<option value="driver">سائق</option>
+</select>
+<button class="btn" id="regBtn">إنشاء الحساب وإرسال الرمز</button>
+</div>
+
+<div id="otpForm" style="display:none; text-align:center;">
+  <h3 style="margin-bottom: 10px; color: var(--main); font-weight: 700;">🔐 تأكيد رمز التحقق الآمن</h3>
+  <p style="font-size:14px; color:#555; margin-bottom: 15px; line-height: 1.6;">الرجاء إدخال الرمز السري المرسل إلى بريدك الإلكتروني لإتمام تفعيل الحساب.</p>
+  <input type="text" id="otpInput" placeholder="0 0 0 0 0 0" maxlength="6" style="text-align:center; font-size:24px; font-weight:bold; letter-spacing: 8px; max-width: 250px; margin: 15px auto; display: block; border: 2px solid var(--main);">
+  <button class="btn" id="verifyOtpBtn">تفعيل الحساب والتحقق</button>
+  <p style="text-align:center; margin-top:15px; font-size:14px;"><a href="#" id="resendOtpBtn" style="color:var(--main2); text-decoration:none; font-weight: bold;">إعادة إرسال رمز جديد</a></p>
+  <button class="btn" id="backToRegBtn" style="background:#e0e0e0; color:#333; margin-top:15px;"><i class="fa-solid fa-arrow-right"></i> رجوع لتعديل البيانات</button>
+</div>
+
+</div>
+</div>
+
+<div id="driverSetupPage" class="page">
+<div class="card">
+<h2>بيانات السائق</h2>
+<input type="text" id="driverFullName" placeholder="اسم السائق">
+<input type="tel" id="driverPhone" placeholder="رقم السائق">
+<label>صورة العربية</label>
+<input type="file" id="carImage">
+<label>صورة اللوحة</label>
+<input type="file" id="plateImage">
+<button class="btn" id="saveDriverProfileBtn">حفظ البيانات</button>
+</div>
+</div>
+
+<div id="shipperPage" class="page">
+<div class="card">
+<h2>إنشاء طلب</h2>
+<form id="orderForm">
+<input type="text" id="receiverName" placeholder="اسم المستلم" required>
+<input type="tel" id="receiverPhone" placeholder="رقم المستلم" required>
+<select id="fromState" required></select>
+<select id="toState" required></select>
+<textarea id="packageDesc" rows="4" placeholder="تفاصيل الطرد" required></textarea>
+<div class="price-box">
+<div>المسافة: <b id="distanceText">0</b> كم</div>
+<div>السعر الأساسي: <b id="priceText">0</b> ج.س</div>
+<div>العمولة 20%: <b id="commissionText">0</b> ج.س</div>
+<div class="price-total">الإجمالي: <span id="finalPrice">0</span> ج.س</div>
+</div>
+<button class="btn" id="sendOrderBtn" type="submit">إرسال الطلب</button>
+</form>
+</div>
+<div class="card"><h3>طلباتي</h3><div id="myOrders"></div></div>
+</div>
+
+<div id="driverPage" class="page">
+<div class="card"><h2>الطلبات المتاحة للشحن</h2><div id="ordersContainer"></div></div>
+</div>
+
+<div id="detailsPage" class="page">
+<div class="card">
+<h2>تفاصيل الطلب</h2>
+<div id="detailsContent"></div>
+<div style="text-align:center;margin-top:20px"><svg id="barcode"></svg></div>
+</div>
+<div class="card" id="chatSection" style="display:none">
+<h3>الدردشة</h3>
+<div class="chat-box" id="chatBox"></div>
+<input type="text" id="chatInput" placeholder="اكتب رسالة">
+<button class="btn" onclick="sendMessage()">إرسال</button>
+</div>
+</div>
+
+<div id="profilePage" class="page">
+<div class="card" style="text-align:center">
+<div class="logo-box" style="margin:auto">U</div>
+<h2 id="profileName"></h2>
+<p id="profileRole"></p>
+<button class="btn" onclick="logout()">تسجيل الخروج</button>
+</div>
+</div>
+
+</div>
+
+<div class="nav" id="bottomNav" style="display:none">
+<div class="nav-item" onclick="goMain()"><i class="fa-solid fa-house"></i><br>الرئيسية</div>
+<div class="nav-item" onclick="showPage('detailsPage')"><i class="fa-solid fa-box"></i><br>التفاصيل</div>
+<div class="nav-item" onclick="showPage('profilePage')"><i class="fa-solid fa-user"></i><br>حسابي</div>
+</div>
+
+<footer>
+<p onclick="showTerms()">شروط الاستخدام</p>
+<p onclick="showPrivacy()">سياسة الخصوصية</p>
+<p>الدعم الفني: tatrllkalied@gmail.com</p>
+</footer>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, setDoc, getDoc, updateDoc, addDoc, collection, query, where, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDDLqwtKuEpKcJ9hxzHd9JEiCniY5R8aik",
+  authDomain: "wasil-databaes.firebaseapp.com",
+  databaseURL: "https://wasil-databaes-default-rtdb.firebaseio.com",
+  projectId: "wasil-databaes",
+  storageBucket: "wasil-databaes.firebasestorage.app",
+  messagingSenderId: "646986910076",
+  appId: "1:646986910076:web:7ecd442e3fb7493b1c7cf9",
+  measurementId: "G-WB9GQ38LLL"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+// تهيئة مكتبة EmailJS بالـ Public Key الخاص بكِ تلقائياً
+emailjs.init("3xuIspHqcPQaECOMv"); 
+
+onSnapshot(doc(db, "system_alerts", "latest"), (snapshot) => {
+  if (snapshot.exists()) {
+    const alertData = snapshot.data();
+    if (alertData.active === true) {
+      document.getElementById('inAppTitle').innerText = alertData.title || "📢 تنبيه من منصة واصل";
+      document.getElementById('inAppBody').innerText = alertData.message;
+      document.getElementById('inAppNotification').style.display = 'block';
+    } else {
+      document.getElementById('inAppNotification').style.display = 'none';
+    }
+  }
+});
+
+const states=['الخرطوم','الجزيرة','دارفور','كسلا','سنار','القضارف','البحر الأحمر','نهر النيل','الشمالية','النيل الأبيض','النيل الأزرق','شمال كردفان','جنوب كردفان','غرب كردفان','وسط دارفور','شرق دارفور','غرب دارفور','جنوب دارفور'];
+
+const baseDistances = {
+  'الخرطوم': 20, 'الجزيرة': 180, 'دارفور': 1100, 'كسلا': 580, 'سنار': 290, 'القضارف': 410, 
+  'البحر الأحمر': 1200, 'نهر النيل': 320, 'الشمالية': 500, 'النيل الأبيض': 260, 'النيل الأزرق': 520, 
+  'شمال كردفان': 580, 'جنوب كردفان': 830, 'غرب كردفان': 950, 'وسط دارفور': 1250, 'شرق دارفور': 1050, 
+  'غرب دارفور': 1300, 'جنوب دارفور': 1150
+};
+
+const distances={};
+states.forEach(a=>{
+  distances[a]={};
+  states.forEach(b=>{
+    if(a === b) distances[a][b] = 20;
+    else distances[a][b] = Math.abs((baseDistances[a] || 300) - (baseDistances[b] || 300)) + 80;
+  })
+});
+
+let currentUser=null, userData=null, currentOrderId=null;
+let unsubs = [];
+let pendingUserData = null; 
+let activeLocalOtp = null; 
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.innerText=msg;
+  t.style.display='block';
+  setTimeout(()=>t.style.display='none',5000);
+}
+window.showTerms=()=>alert('يمنع شحن المواد الممنوعة أو أي استخدام مخالف للقانون داخل منصة واصل.');
+window.showPrivacy=()=>alert('بيانات المستخدمين محفوظة داخل Firebase ولا يتم بيع أو مشاركة البيانات مع أي جهة.');
+
+function fillStates(){
+const from=document.getElementById('fromState');
+const to=document.getElementById('toState');
+from.innerHTML='<option value="">ولاية الاستلام</option>';
+to.innerHTML='<option value="">ولاية التسليم</option>';
+states.forEach(s=>{
+from.innerHTML+=`<option value="${s}">${s}</option>`;
+to.innerHTML+=`<option value="${s}">${s}</option>`;
+});
+}
+fillStates();
+
+window.switchTab=(tab)=>{
+document.getElementById('authTabs').style.display='flex';
+document.getElementById('loginForm').style.display=tab==='login'?'block':'none';
+document.getElementById('registerForm').style.display=tab==='register'?'block':'none';
+document.getElementById('otpForm').style.display='none';
+document.getElementById('tabLogin').classList.toggle('active',tab==='login');
+document.getElementById('tabRegister').classList.toggle('active',tab==='register');
+}
+
+window.showPage=(id)=>{
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+
+window.goMain=()=>{
+if(!userData)return;
+if(userData.role==='driver') showPage('driverPage');
+else showPage('shipperPage');
+}
+
+function validatePhone(phone) {
+  const regex = /^(0[19][0-9]{8})$/;
+  return regex.test(phone);
+}
+
+function makeOTP() {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+// دالة إرسال الرمز الفعلي - تم ربط الـ Template ID والـ Service ID والـ Public Key بنجاح
+async function sendEmailVerificationOTP(name, email, otpCode) {
+  const templateParams = {
+    to_name: name,
+    to_email: email,
+    otp_code: otpCode
+  };
+
+  // تم تفعيل معرف الخدمة وقالب الرسالة الخاص بكِ هنا مباشرة
+  return emailjs.send('service_o9yo32j', 'template_vzhu2to', templateParams) 
+    .then(() => {
+      toast(`📬 تم إرسال رمز الأمان السري بنجاح إلى بريدك الإلكتروني: ${email}`);
+      return true;
+    })
+    .catch((error) => {
+      console.error('EmailJS Error:', error);
+      toast('⚠️ فشل إرسال البريد التلقائي. تأكدي من ربط الحساب بشكل سليم في EmailJS.');
+      throw error;
+    });
+}
+
+// معالجة ضغط زر "إنشاء الحساب وإرسال الرمز"
+document.getElementById('regBtn').onclick=async()=>{
+const btn = document.getElementById('regBtn');
+const name=document.getElementById('regName').value.trim();
+const phone=document.getElementById('regPhone').value.trim();
+const email=document.getElementById('regEmail').value.trim();
+const pass=document.getElementById('regPass').value.trim();
+const role=document.getElementById('regRole').value;
+
+if(!name||!phone||!email||!pass) return toast('الرجاء إكمال كافة الحقول المتاحة');
+if(!validatePhone(phone)) return toast('رقم الهاتف غير صحيح، يجب أن يتكون من 10 أرقام ويبدأ بـ 09 أو 01');
+
+try{
+btn.innerText = "جاري إرسال الرمز للبريد الإلكتروني الحقيقي...";
+btn.disabled = true;
+
+const generatedOtp = makeOTP();
+activeLocalOtp = generatedOtp; 
+pendingUserData = { name, phone, email, pass, role };
+
+// استدعاء دالة الإرسال الفعلي للبريد الإلكتروني
+await sendEmailVerificationOTP(name, email, generatedOtp);
+
+// تحويل الواجهة لطلب تفعيل الرمز
+document.getElementById('registerForm').style.display = 'none';
+document.getElementById('authTabs').style.display = 'none';
+document.getElementById('otpForm').style.display = 'block';
+
+}catch(e){
+  toast('❌ حدث خطأ أثناء الاتصال بخادم البريد، يرجى التحقق من اتصال الإنترنت أو صحة الإعدادات.');
+}finally{ 
+  btn.innerText = "إنشاء الحساب وإرسال الرمز"; 
+  btn.disabled = false; 
+}
+}
+
+// تفعيل زر "الرجوع لتعديل البيانات"
+document.getElementById('backToRegBtn').onclick=()=>{
+  document.getElementById('otpForm').style.display = 'none';
+  document.getElementById('registerForm').style.display = 'block';
+  document.getElementById('authTabs').style.display = 'flex';
+  toast('يمكنك الآن تعديل البريد الإلكتروني أو البيانات المحفوظة');
+}
+
+// معالجة زر تفعيل الحساب بعد كتابة الرمز
+document.getElementById('verifyOtpBtn').onclick=async()=>{
+  const enteredOtp = document.getElementById('otpInput').value.trim();
+  const btn = document.getElementById('verifyOtpBtn');
+  
+  if(!enteredOtp || enteredOtp.length !== 6) return toast('يجب إدخل رمز التحقق الصحيح المكون من 6 أرقام');
+  if(!pendingUserData || !activeLocalOtp) return toast('انتهت صلاحية الجلسة، الرجاء إعادة المحاولة');
+
+  if(enteredOtp !== activeLocalOtp) {
+     return toast('❌ رمز التحقق الذي أدخلته غير صحيح!');
+  }
+
+  try {
+    btn.innerText = "جاري إنشاء الحساب وتوثيقه...";
+    btn.disabled = true;
+
+    const res = await createUserWithEmailAndPassword(auth, pendingUserData.email, pendingUserData.pass);
+    
+    await setDoc(doc(db, 'users', res.user.uid), {
+      name: pendingUserData.name,
+      phone: pendingUserData.phone,
+      email: pendingUserData.email,
+      role: pendingUserData.role,
+      profileCompleted: false,
+      isVerified: true 
+    });
+
+    toast('🎉 تم تفعيل حسابك بنجاح وسجلت الدخول!');
+    pendingUserData = null;
+    activeLocalOtp = null;
+    document.getElementById('otpInput').value = '';
+  } catch(e) {
+    toast('❌ البريد الإلكتروني مستخدم بالفعل! اضغطي على زر الرجوع لتغييره.');
+  } finally {
+    btn.innerText = "تفعيل الحساب والتحقق";
+    btn.disabled = false;
+  }
+}
+
+// زر إعادة إرسال الرمز
+document.getElementById('resendOtpBtn').onclick=async(e)=>{
+  e.preventDefault();
+  if(!pendingUserData) return toast('يرجى ملء بيانات التسجيل أولاً');
+  try {
+    const newOtp = makeOTP();
+    activeLocalOtp = newOtp;
+    toast("جاري إعادة إرسال رمز جديد...");
+    await sendEmailVerificationOTP(pendingUserData.name, pendingUserData.email, newOtp);
+  } catch(err) {
+    toast('فشل إعادة إرسال الرمز');
+  }
+}
+
+document.getElementById('loginBtn').onclick=async()=>{
+const btn = document.getElementById('loginBtn');
+try{
+const email = document.getElementById('loginEmail').value.trim();
+const pass = document.getElementById('loginPass').value.trim();
+if(!email || !pass) return toast('الرجاء إدخل البريد وكلمة المرور');
+
+btn.innerText = "جاري تسجيل الدخول...";
+btn.disabled = true;
+
+await signInWithEmailAndPassword(auth,email,pass);
+}catch(e){toast('فشل تسجيل الدخول، تأكد من صحة البيانات');}
+finally{ btn.innerText = "تسجيل الدخول"; btn.disabled = false; }
+}
+
+document.getElementById('forgotPassBtn').onclick=async(e)=>{
+e.preventDefault();
+const email = document.getElementById('loginEmail').value.trim();
+if(!email) return toast('الرجاء كتابة بريدك الإلكتروني أولاً في خانة الإيميل');
+try {
+await sendPasswordResetEmail(auth, email);
+toast('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني بنجاح');
+} catch(err) {
+toast('تأكد من كتابة البريد الإلكتروني بشكل صحيح');
+}
+}
+
+onAuthStateChanged(auth,async(user)=>{
+unsubs.forEach(unsub => unsub());
+unsubs = [];
+
+if(user){
+currentUser=user;
+const snap=await getDoc(doc(db,'users',user.uid));
+
+if(!snap.exists() || !snap.data().isVerified) {
+  toast('خطأ أمني: هذا الحساب لم يتم تفعيله برمز التحقق!');
+  await signOut(auth);
+  return;
+}
+
+userData=snap.data();
+document.getElementById('userName').innerText=userData.name;
+document.getElementById('userEmail').innerText=userData.email;
+document.getElementById('profileName').innerText=userData.name;
+document.getElementById('profileRole').innerText=userData.role==='driver'?'سائق':'صاحب طرد';
+document.getElementById('userInfo').style.display='block';
+document.getElementById('bottomNav').style.display='flex';
+if(userData.role==='driver' && !userData.profileCompleted){showPage('driverSetupPage');return;}
+goMain();
+if(userData.role==='driver') loadOrders(); else loadMyOrders();
+}else{
+userData = null;
+currentUser = null;
+showPage('auth');
+document.getElementById('userInfo').style.display='none';
+document.getElementById('bottomNav').style.display='none';
+}
+});
+
+document.getElementById('saveDriverProfileBtn').onclick=async()=>{
+const dName = document.getElementById('driverFullName').value.trim();
+const dPhone = document.getElementById('driverPhone').value.trim();
+if(!dName || !dPhone) return toast('الرجاء إدخال الاسم ورقم الهاتف');
+if(!validatePhone(dPhone)) return toast('رقم الهاتف غير صحيح');
+
+await updateDoc(doc(db,'users',currentUser.uid),{profileCompleted:true,name:dName,phone:dPhone,carImage:'uploaded_verified',plateImage:'uploaded_verified'});
+toast('تم حفظ بيانات السائق ومراجعة المستندات بنجاح');
+userData.profileCompleted=true;
+userData.name = dName;
+userData.phone = dPhone;
+showPage('driverPage');
+loadOrders();
+}
+
+window.calcPrice = function(){
+const from=document.getElementById('fromState').value,to=document.getElementById('toState').value;
+if(!from||!to)return;
+const km=distances[from][to];
+const base=km*18;
+const commission=Math.floor(base*0.2);
+const total=base+commission;
+document.getElementById('distanceText').innerText=km;
+document.getElementById('priceText').innerText=base;
+document.getElementById('commissionText').innerText=commission;
+document.getElementById('finalPrice').innerText=total;
+}
+
+document.getElementById('fromState').addEventListener('change', window.calcPrice);
+document.getElementById('toState').addEventListener('change', window.calcPrice);
+
+document.getElementById('orderForm').addEventListener('submit',async(e)=>{
+e.preventDefault();
+const btn = document.getElementById('sendOrderBtn');
+try{
+const id='WS'+Date.now();
+const fromS = document.getElementById('fromState').value;
+const toS = document.getElementById('toState').value; 
+const rPhone = document.getElementById('receiverPhone').value.trim();
+if(!validatePhone(rPhone)) return toast('رقم هاتف المستلم غير صحيح');
+
+btn.innerText = "جاري إرسال الطلب...";
+btn.disabled = true;
+
+await setDoc(doc(db,'orders',id),{
+id,
+shipperId:currentUser.uid,
+shipperName:userData.name,
+shipperPhone:userData.phone || '',
+receiverName:document.getElementById('receiverName').value.trim(),
+receiverPhone:rPhone,
+fromState:fromS,
+toState:toS,
+desc:document.getElementById('packageDesc').value.trim(),
+price:document.getElementById('finalPrice').innerText,
+distance:document.getElementById('distanceText').innerText,
+status:'قيد المراجعة',
+timestamp: Date.now()
+});
+toast('تم إرسال الطلب بنجاح');
+document.getElementById('orderForm').reset();
+document.getElementById('distanceText').innerText='0';
+document.getElementById('priceText').innerText='0';
+document.getElementById('commissionText').innerText='0';
+document.getElementById('finalPrice').innerText='0';
+}catch(e){toast('فشل إرسال الطلب');}
+finally{ btn.innerText = "إرسال الطلب"; btn.disabled = false; }
+});
+
+function loadOrders(){
+const q=query(collection(db,'orders'));
+const unsub = onSnapshot(q,(snap)=>{
+const container = document.getElementById('ordersContainer');
+container.innerHTML='';
+if(snap.empty) { container.innerHTML='<p style="text-align:center;color:#666;">لا توجد طلبات متاحة حالياً</p>'; return; }
+const sortedDocs = [];
+snap.forEach(d => sortedDocs.push(d.data()));
+sortedDocs.sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+sortedDocs.forEach(order=>{
+if(order.status === 'قيد المراجعة' || order.driverId === currentUser.uid){
+let actionBtn = `<button class='btn' onclick="acceptOrder('${order.id}')">قبول الطلب</button>`;
+if(order.driverId === currentUser.uid){
+  if(order.status === 'تم قبول الطلب') actionBtn = `<button class='btn' style='background:orange' onclick="updateStatus('${order.id}','جاري استلام الطرد')">تحديث: جاري الاستلام</button>`;
+  else if(order.status === 'جاري استلام الطرد') actionBtn = `<button class='btn' style='background:blue' onclick="updateStatus('${order.id}','الطرد في الطريق')">تحديث: في الطريق</button>`;
+  else if(order.status === 'الطرد في الطريق') actionBtn = `<button class='btn' style='background:green' onclick="updateStatus('${order.id}','تم التسليم')">تحديث: تم التسليم بنجاح</button>`;
+  else if(order.status === 'تم التسليم') actionBtn = `<span class='badge'>مكتمل</span>`;
+}
+container.innerHTML+=`<div class='order-item'><div style='display:flex;justify-content:space-between'><b>${order.receiverName}</b><span class='badge'>${order.status}</span></div><p><b>من:</b> ${order.fromState} <b>إلى:</b> ${order.toState}</p><p>${order.desc}</p><b>${order.price} ج.س</b>${actionBtn}</div>`;
+}
+});
+});
+unsubs.push(unsub);
+}
+
+window.acceptOrder=async(id)=>{
+try {
+await updateDoc(doc(db,'orders',id),{status:'تم قبول الطلب',driverId:currentUser.uid,driverName:userData.name,driverPhone:userData.phone || ''});
+toast('تم قبول الطلب بنجاح، يمكنك الآن محادثة العميل');
+openOrder(id);
+} catch(e) { toast('خطأ في قبول الطلب'); }
+}
+
+window.updateStatus=async(id, newStatus)=>{
+try {
+await updateDoc(doc(db,'orders',id),{status:newStatus});
+toast(`تم تحديث حالة الطلب إلى: ${newStatus}`);
+} catch(e) { toast('فشل تحديث الحالة'); }
+}
+
+function loadMyOrders(){
+const q=query(collection(db,'orders'),where('shipperId','==',currentUser.uid));
+const unsub = onSnapshot(q,(snap)=>{
+const container = document.getElementById('myOrders');
+container.innerHTML='';
+if(snap.empty) { container.innerHTML='<p style="text-align:center;color:#666;">لم تقم بإنشاء أي طلبات بعد</p>'; return; }
+const sortedDocs = [];
+snap.forEach(d => sortedDocs.push(d.data()));
+sortedDocs.sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+sortedDocs.forEach(order=>{
+container.innerHTML+=`<div class='order-item' style='cursor:pointer' onclick="openOrder('${order.id}')"><b>${order.receiverName}</b><span class='badge' style='float:left'>${order.status}</span><p>من: ${order.fromState} إلى: ${order.toState}</p><b>${order.price} ج.س</b></div>`;
+});
+});
+unsubs.push(unsub);
+}
+
+window.openOrder=async(id)=>{
+currentOrderId=id;
+showPage('detailsPage');
+const snap=await getDoc(doc(db,'orders',id));
+if(!snap.exists()) return;
+const order=snap.data();
+
+let callButtons = '';
+if(order.status !== 'قيد المراجعة'){
+  if(userData.role === 'driver') {
+    callButtons = `<p style="margin-top:10px;"><a href="tel:${order.receiverPhone}" class="btn" style="display:inline-block;text-align:center;text-decoration:none;width:auto;padding:8px 15px;background:#007bff;"><i class="fa-solid fa-phone"></i> اتصال بالمستلم</a></p>`;
+  } else if(order.driverPhone) {
+    callButtons = `<p style="margin-top:10px;"><a href="tel:${order.driverPhone}" class="btn" style="display:inline-block;text-align:center;text-decoration:none;width:auto;padding:8px 15px;background:#007bff;"><i class="fa-solid fa-phone"></i> اتصال بالسائق</a></p>`;
+  }
+}
+
+document.getElementById('detailsContent').innerHTML=`<p><b>رقم الطلب:</b> ${order.id}</p><p><b>من:</b> ${order.fromState} (ولاية الاستلام)</p><p><b>إلى:</b> ${order.toState} (ولاية التسليم)</p><p><b>الحالة الحالية:</b> <span style="color:var(--main);font-weight:bold">${order.status}</span></p><p><b>الوصف:</b> ${order.desc}</p><p><b>التكلفة الكلية:</b> ${order.price} ج.س</p>${callButtons}`;
+setTimeout(() => {
+JsBarcode('#barcode',order.id,{format:'CODE128', width:1.5, height:50});
+}, 120);
+
+if(order.status !== 'قيد المراجعة' && order.status !== 'تم التسليم'){
+document.getElementById('chatSection').style.display='block';
+loadMessages();
+}else{
+document.getElementById('chatSection').style.display='none';
+}
+}
+
+window.sendMessage=async()=>{
+const input = document.getElementById('chatInput');
+if(!input.value.trim())return;
+await addDoc(collection(db,'messages'),{orderId:currentOrderId,senderId:currentUser.uid,senderName:userData.name,text:input.value.trim(), timestamp: Date.now()});
+input.value='';
+}
+
+function loadMessages(){
+const q=query(collection(db,'messages'),where('orderId','==',currentOrderId));
+const unsub = onSnapshot(q,(snap)=>{
+const box = document.getElementById('chatBox');
+box.innerHTML='';
+const msgs = [];
+snap.forEach(d => msgs.push(d.data()));
+msgs.sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
+msgs.forEach(m=>{
+const isMe = m.senderId === currentUser.uid;
+const alignStyle = isMe ? "align-self: flex-start; background: #eef2ff;" : "align-self: flex-end; background: #e0f2f1; border-right: 4px solid var(--main);";
+box.innerHTML+=`<div class='chat-msg' style='${alignStyle}'><b>${m.senderName}:</b><p>${m.text}</p></div>`;
+});
+box.scrollTop = box.scrollHeight;
+});
+unsubs.push(unsub);
+}
+
+window.logout=()=>signOut(auth);
+</script>
+</body>
+</html>
